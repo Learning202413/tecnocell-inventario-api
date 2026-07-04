@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TecnoCell S.A.C. — Gestión de Inventario</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+
+
+<!-- ═══════════════════════════ LOGIN ═══════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">⚡ TECNOCELL S.A.C.</div>
+    <h1 class="login-title">Bienvenido</h1>
+    <p class="login-sub">Sistema de Gestión de Inventario</p>
+    <input type="text" id="login-user" placeholder="Usuario" autocomplete="off">
+    <input type="password" id="login-pass" placeholder="Contraseña">
+    <p class="login-error" id="login-error">❌ Usuario o contraseña incorrectos</p>
+    <button class="login-btn" onclick="doLogin()">INGRESAR AL SISTEMA</button>
+    <p class="login-hint">usuario <span>admin</span> · contraseña <span>1234</span></p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ APP ═══════════════════════════ -->
+<div id="app">
+
+  <!-- OVERLAY MÓVIL -->
+  <div id="sidebar-overlay" onclick="toggleMenu()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ TECNOCELL</div>
+      <div class="brand-sub">S.A.C. — Inventario v1.0</div>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('productos')" id="nav-productos">
+        <span class="nav-icon">📦</span> Productos
+      </div>
+      <div class="nav-item" onclick="showPage('entradas')" id="nav-entradas">
+        <span class="nav-icon">📥</span> Entradas
+      </div>
+      <div class="nav-item" onclick="showPage('salidas')" id="nav-salidas">
+        <span class="nav-icon">📤</span> Salidas
+      </div>
+      <div class="nav-item" onclick="showPage('movimientos')" id="nav-movimientos">
+        <span class="nav-icon">🔄</span> Movimientos
+      </div>
+      <div class="nav-item" onclick="showPage('clientes')" id="nav-clientes">
+        <span class="nav-icon">👥</span> Clientes
+      </div>
+      <div class="nav-item" onclick="showPage('proveedores')" id="nav-proveedores">
+        <span class="nav-icon">🏢</span> Proveedores
+      </div>
+      <div class="nav-item" onclick="showPage('usuarios')" id="nav-usuarios" data-rol-required="Administrador">
+        <span class="nav-icon">👤</span> Usuarios
+      </div>
+      <div class="nav-item" onclick="showPage('alertas')" id="nav-alertas">
+        <span class="nav-icon">🔔</span> Alertas
+        <span class="badge" id="badge-alertas">0</span>
+      </div>
+      <div class="nav-item" onclick="showPage('reportes')" id="nav-reportes">
+        <span class="nav-icon">📈</span> Reportes
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="ua">A</div>
+        <div>
+          <div class="user-name" id="sf-name">Administrador</div>
+          <div class="user-role" id="sf-role">Admin</div>
+        </div>
+        <button class="logout-btn" onclick="openMiPerfil()" title="Mi Perfil" style="font-size:15px">👤</button>
+        <button class="logout-btn" onclick="doLogout()" title="Cerrar sesión">⏏</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div style="display: flex; align-items: center; gap: 15px;">
+        <div class="menu-toggle" onclick="toggleMenu()" title="Menú">☰</div>
+        <div>
+          <div class="page-title" id="page-title">Dashboard</div>
+          <div class="page-sub" id="page-sub">Resumen general del sistema</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="icon-btn notif-dot" onclick="showPage('alertas')" title="Alertas">🔔</div>
+        <div class="chip" id="topbar-date"></div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ══════ DASHBOARD ══════ -->
+      <div id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card c1">
+            <div class="stat-icon">📦</div>
+            <div class="stat-label">Total Productos</div>
+            <div class="stat-val" id="s-productos">0</div>
+            <div class="stat-sub">En inventario</div>
+          </div>
+          <div class="stat-card c2">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-label">Stock Bajo</div>
+            <div class="stat-val" id="s-bajo">0</div>
+            <div class="stat-sub">Requieren reposición</div>
+          </div>
+          <div class="stat-card c3">
+            <div class="stat-icon">💰</div>
+            <div class="stat-label">Valor Inventario</div>
+            <div class="stat-val" id="s-valor">S/ 0</div>
+            <div class="stat-sub">Costo total</div>
+          </div>
+          <div class="stat-card c4">
+            <div class="stat-icon">🔄</div>
+            <div class="stat-label">Movimientos Hoy</div>
+            <div class="stat-val" id="s-movimientos">0</div>
+            <div class="stat-sub">Entradas + Salidas</div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-title">📋 Últimos Movimientos</span>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>Producto</th><th>Tipo</th><th>Cant.</th><th>Usuario</th><th>Fecha</th></tr></thead>
+              <tbody id="dash-movimientos"></tbody>
+            </table>
+          </div>
+          <div class="section-card">
+            <div class="section-header">
+              <span class="section-title">⚠️ Stock Bajo</span>
+            </div>
+            <table class="tbl">
+              <thead><tr><th>Producto</th><th>Stock</th><th>Mínimo</th><th>Acción</th></tr></thead>
+              <tbody id="dash-bajos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════ PRODUCTOS ══════ -->
+      <div id="page-productos" class="hidden">
+        <div class="toolbar">
+          <input type="text" class="search-input" placeholder="🔍 Buscar producto..." oninput="renderProductos(this.value)">
+          <select class="sel" onchange="renderProductos()" id="filtro-cat">
+            <option value="">Todas las categorías</option>
+            <option>Celulares</option>
+            <option>Accesorios</option>
+            <option>Repuestos</option>
+            <option>Tablets</option>
+            <option>Audio</option>
+          </select>
+          <button class="btn btn-primary" onclick="openModal('modal-producto')">+ Nuevo Producto</button>
+        </div>
+        <div class="section-card">
+          <table class="tbl">
+            <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Marca</th><th>Stock</th><th>P. Costo</th><th>P. Venta</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tbl-productos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ ENTRADAS ══════ -->
+      <div id="page-entradas" class="hidden">
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openModal('modal-entrada')">+ Registrar Entrada</button>
+        </div>
+        <div class="section-card">
+          <table class="tbl">
+            <thead><tr><th>Fecha</th><th>Producto</th><th>Proveedor</th><th>Cantidad</th><th>P. Costo</th><th>Total</th><th>Usuario</th></tr></thead>
+            <tbody id="tbl-entradas"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ SALIDAS ══════ -->
+      <div id="page-salidas" class="hidden">
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="openModal('modal-salida')">+ Registrar Salida</button>
+        </div>
+        <div class="section-card">
+          <table class="tbl">
+            <thead><tr><th>Fecha</th><th>Producto</th><th>Cliente</th><th>Motivo</th><th>Cantidad</th><th>P. Venta</th><th>Total</th><th>Usuario</th></tr></thead>
+            <tbody id="tbl-salidas"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ MOVIMIENTOS ══════ -->
+      <div id="page-movimientos" class="hidden">
+        <div class="toolbar">
+          <input type="text" class="search-input" placeholder="🔍 Buscar..." oninput="renderMovimientos(this.value)">
+          <select class="sel" id="filtro-tipo-mov" onchange="renderMovimientos()">
+            <option value="">Todos los tipos</option>
+            <option>Entrada</option>
+            <option>Salida</option>
+          </select>
+        </div>
+        <div class="section-card">
+          <table class="tbl">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Cantidad</th><th>Motivo/Proveedor</th><th>Usuario</th><th>Observación</th></tr></thead>
+            <tbody id="tbl-movimientos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ CLIENTES ══════ -->
+      <div id="page-clientes" class="hidden">
+        <div class="toolbar">
+          <input type="text" class="search-input" placeholder="🔍 Buscar cliente..." oninput="renderClientes(this.value)">
+          <button class="btn btn-primary" onclick="openModal_Cliente_new()">+ Nuevo Cliente</button>
+        </div>
+        <div class="section-card">
+          <table class="tbl">
+            <thead><tr><th>Doc/RUC</th><th>Nombre / Empresa</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tbl-clientes"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ PROVEEDORES ══════ -->
+      <div id="page-proveedores" class="hidden">
+        <div class="toolbar">
+          <input type="text" class="search-input" placeholder="🔍 Buscar proveedor..." oninput="renderProveedores(this.value)">
+          <button class="btn btn-primary" onclick="openModal('modal-proveedor')">+ Nuevo Proveedor</button>
+        </div>
+        <div class="section-card">
+          <table class="tbl">
+            <thead><tr><th>RUC</th><th>Empresa</th><th>Contacto</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tbl-proveedores"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ USUARIOS ══════ -->
+      <div id="page-usuarios" class="hidden">
+        <div class="toolbar">
+          <input type="text" class="search-input" id="search-usuarios" placeholder="🔍 Buscar usuario..." oninput="renderUsuarios(this.value)">
+          <select class="sel" id="filtro-rol-usuario" onchange="renderUsuarios()">
+            <option value="">Todos los roles</option>
+            <option>Administrador</option>
+            <option>Almacenero</option>
+            <option>Vendedor</option>
+          </select>
+          <button class="btn btn-primary" onclick="openModal_Usuario_new()">+ Nuevo Usuario</button>
+        </div>
+        <div class="section-card">
+          <table class="tbl">
+            <thead><tr><th>Avatar</th><th>Usuario</th><th>Nombre Completo</th><th>Rol</th><th>Correo</th><th>DNI</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="tbl-usuarios"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ ALERTAS ══════ -->
+      <div id="page-alertas" class="hidden">
+        <div class="section-card">
+          <div class="section-header">
+            <span class="section-title">🔔 Productos con Stock Bajo o Agotado</span>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Stock Actual</th><th>Stock Mínimo</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody id="tbl-alertas"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════ REPORTES ══════ -->
+      <div id="page-reportes" class="hidden">
+        <div class="stats-grid">
+          <div class="stat-card c1">
+            <div class="stat-icon">💰</div>
+            <div class="stat-label">Valor Total Inventario</div>
+            <div class="stat-val" id="r-valor">S/ 0</div>
+            <div class="stat-sub">Precio de costo</div>
+          </div>
+          <div class="stat-card c3">
+            <div class="stat-icon">📈</div>
+            <div class="stat-label">Ventas del Mes</div>
+            <div class="stat-val" id="r-ventas">S/ 0</div>
+            <div class="stat-sub">Total salidas</div>
+          </div>
+          <div class="stat-card c2">
+            <div class="stat-icon">📦</div>
+            <div class="stat-label">Entradas del Mes</div>
+            <div class="stat-val" id="r-entradas-mes">0</div>
+            <div class="stat-sub">Unidades ingresadas</div>
+          </div>
+          <div class="stat-card c4">
+            <div class="stat-icon">🛒</div>
+            <div class="stat-label">Salidas del Mes</div>
+            <div class="stat-val" id="r-salidas-mes">0</div>
+            <div class="stat-sub">Unidades vendidas</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-success" onclick="exportCSV()">⬇ Exportar CSV</button>
+          <button class="btn btn-primary" onclick="printReport()">🖨 Imprimir Reporte</button>
+        </div>
+        <div class="two-col">
+          <div class="section-card">
+            <div class="section-header"><span class="section-title">📊 Valor por Categoría</span></div>
+            <table class="tbl">
+              <thead><tr><th>Categoría</th><th>Productos</th><th>Stock Total</th><th>Valor</th></tr></thead>
+              <tbody id="r-categorias"></tbody>
+            </table>
+          </div>
+          <div class="section-card">
+            <div class="section-header"><span class="section-title">🏷 Ventas por Marca</span></div>
+            <table class="tbl">
+              <thead><tr><th>Marca</th><th>Und. Vendidas</th><th>Total S/</th></tr></thead>
+              <tbody id="r-marcas"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="section-card" style="margin-top:16px">
+          <div class="section-header"><span class="section-title">📋 Inventario Completo</span></div>
+          <table class="tbl">
+            <thead><tr><th>Código</th><th>Producto</th><th>Marca</th><th>Stock</th><th>P.Costo</th><th>P.Venta</th><th>Valor Total</th></tr></thead>
+            <tbody id="r-inventario"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+</div><!-- /app -->
+
+<!-- ══════════════════════ MODALES ══════════════════════ -->
+
+<!-- Modal Producto -->
+<div class="modal-overlay hidden" id="modal-producto">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="mp-title">Nuevo Producto</span>
+      <button class="modal-close" onclick="closeModal('modal-producto')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mp-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Código *</label>
+          <input type="text" id="mp-codigo" placeholder="Ej: CEL-001">
+        </div>
+        <div class="form-group">
+          <label>Nombre del Producto *</label>
+          <input type="text" id="mp-nombre" placeholder="Ej: iPhone 15 Pro">
+        </div>
+        <div class="form-group">
+          <label>Categoría *</label>
+          <select id="mp-categoria">
+            <option>Celulares</option>
+            <option>Accesorios</option>
+            <option>Repuestos</option>
+            <option>Tablets</option>
+            <option>Audio</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Marca *</label>
+          <input type="text" id="mp-marca" placeholder="Ej: Apple">
+        </div>
+        <div class="form-group">
+          <label>Stock Inicial</label>
+          <input type="number" id="mp-stock" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Stock Mínimo *</label>
+          <input type="number" id="mp-stock-min" placeholder="5" min="0">
+        </div>
+        <div class="form-group">
+          <label>Precio Costo (S/) *</label>
+          <input type="number" id="mp-pcosto" placeholder="0.00" step="0.01" min="0">
+        </div>
+        <div class="form-group">
+          <label>Precio Venta (S/) *</label>
+          <input type="number" id="mp-pventa" placeholder="0.00" step="0.01" min="0">
+        </div>
+        <div class="form-group full">
+          <label>Descripción</label>
+          <textarea id="mp-descripcion" rows="2" placeholder="Descripción opcional del producto..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-producto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProducto()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Entrada -->
+<div class="modal-overlay hidden" id="modal-entrada">
+  <div class="modal">
+    <div class="modal-header">
+      <span>Registrar Entrada de Stock</span>
+      <button class="modal-close" onclick="closeModal('modal-entrada')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Producto *</label>
+          <select id="me-producto"></select>
+        </div>
+        <div class="form-group">
+          <label>Proveedor *</label>
+          <select id="me-proveedor"></select>
+        </div>
+        <div class="form-group">
+          <label>Cantidad *</label>
+          <input type="number" id="me-cantidad" placeholder="0" min="1">
+        </div>
+        <div class="form-group">
+          <label>Precio Costo Unitario (S/)</label>
+          <input type="number" id="me-pcosto" placeholder="0.00" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" id="me-fecha">
+        </div>
+        <div class="form-group">
+          <label>Nro. Comprobante</label>
+          <input type="text" id="me-comprobante" placeholder="Factura/Boleta">
+        </div>
+        <div class="form-group full">
+          <label>Observación</label>
+          <textarea id="me-obs" rows="2" placeholder="Observación opcional..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-entrada')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEntrada()">Registrar Entrada</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Salida -->
+<div class="modal-overlay hidden" id="modal-salida">
+  <div class="modal">
+    <div class="modal-header">
+      <span>Registrar Salida de Stock</span>
+      <button class="modal-close" onclick="closeModal('modal-salida')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Producto *</label>
+          <select id="ms-producto" onchange="updateStockInfo()"></select>
+        </div>
+        <div class="form-group">
+          <label>Stock Disponible</label>
+          <input type="text" id="ms-stock-disp" readonly style="background:var(--bg)">
+        </div>
+        <div class="form-group">
+          <label>Cantidad *</label>
+          <input type="number" id="ms-cantidad" placeholder="0" min="1">
+        </div>
+        <div class="form-group">
+          <label style="display:flex;justify-content:space-between">
+            <span>Cliente</span>
+            <a href="javascript:void(0)" onclick="openModal_Cliente_new()" style="color:var(--accent);font-size:11px;font-weight:600;text-decoration:none">+ Nuevo</a>
+          </label>
+          <select id="ms-cliente">
+            <option value="">— Público General —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Motivo *</label>
+          <select id="ms-motivo">
+            <option>Venta</option>
+            <option>Reparación</option>
+            <option>Garantía</option>
+            <option>Daño/Pérdida</option>
+            <option>Otro</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Precio Venta Unitario (S/)</label>
+          <input type="number" id="ms-pventa" placeholder="0.00" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" id="ms-fecha">
+        </div>
+        <div class="form-group full">
+          <label>Observación</label>
+          <textarea id="ms-obs" rows="2" placeholder="Observación opcional..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-salida')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveSalida()">Registrar Salida</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Proveedor -->
+<div class="modal-overlay hidden" id="modal-proveedor">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="mprov-title">Nuevo Proveedor</span>
+      <button class="modal-close" onclick="closeModal('modal-proveedor')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mprov-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>RUC *</label>
+          <input type="text" id="mprov-ruc" placeholder="20xxxxxxxxx" maxlength="11">
+        </div>
+        <div class="form-group">
+          <label>Razón Social *</label>
+          <input type="text" id="mprov-empresa" placeholder="Empresa S.A.C.">
+        </div>
+        <div class="form-group">
+          <label>Persona de Contacto</label>
+          <input type="text" id="mprov-contacto" placeholder="Nombre contacto">
+        </div>
+        <div class="form-group">
+          <label>Teléfono *</label>
+          <input type="text" id="mprov-tel" placeholder="9xxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label>Correo *</label>
+          <input type="email" id="mprov-email" placeholder="correo@empresa.com">
+        </div>
+        <div class="form-group">
+          <label>Dirección</label>
+          <input type="text" id="mprov-dir" placeholder="Dirección...">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-proveedor')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProveedor()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cliente -->
+<div class="modal-overlay hidden" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="mcli-title">Nuevo Cliente</span>
+      <button class="modal-close" onclick="closeModal('modal-cliente')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mcli-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>DNI / RUC *</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="mcli-doc" placeholder="Número de documento" maxlength="11" style="flex:1">
+            <button type="button" class="btn btn-primary" onclick="buscarDocCliente()" title="Buscar en RENIEC/SUNAT" style="padding:0 14px">🔍</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nombre o Razón Social *</label>
+          <input type="text" id="mcli-nombre" placeholder="Nombre completo o empresa">
+        </div>
+        <div class="form-group">
+          <label>Teléfono</label>
+          <input type="text" id="mcli-tel" placeholder="9xxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label>Correo</label>
+          <input type="email" id="mcli-email" placeholder="correo@ejemplo.com">
+        </div>
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Dirección</label>
+          <input type="text" id="mcli-dir" placeholder="Dirección del cliente...">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-cliente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveCliente()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Usuario -->
+<div class="modal-overlay hidden" id="modal-usuario">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="mu-title">Nuevo Usuario</span>
+      <button class="modal-close" onclick="closeModal('modal-usuario')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mu-id">
+
+      <!-- Avatar preview -->
+      <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px; padding:16px; background:var(--bg2); border-radius:12px; border:1px solid var(--border)">
+        <div id="mu-avatar-preview" style="width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;flex-shrink:0;">A</div>
+        <div>
+          <div style="font-weight:600;font-size:14px" id="mu-nombre-preview">Nuevo Usuario</div>
+          <div style="font-size:12px;color:var(--text3)" id="mu-rol-preview">Selecciona un rol</div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Usuario * <span style="color:var(--text3);font-size:10px;font-weight:400">(sin espacios)</span></label>
+          <input type="text" id="mu-username" placeholder="nombre_usuario" oninput="updateUsuarioPreview()">
+        </div>
+        <div class="form-group">
+          <label>Nombre Completo *</label>
+          <input type="text" id="mu-nombre" placeholder="Apellidos y Nombres" oninput="updateUsuarioPreview()">
+        </div>
+        <div class="form-group">
+          <label>Rol *</label>
+          <select id="mu-rol" onchange="updateUsuarioPreview()">
+            <option>Administrador</option>
+            <option>Almacenero</option>
+            <option>Vendedor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>DNI <span style="color:var(--text3);font-size:10px">(8 dígitos)</span></label>
+          <input type="text" id="mu-dni" placeholder="12345678" maxlength="8">
+        </div>
+        <div class="form-group">
+          <label>Correo electrónico *</label>
+          <input type="email" id="mu-email" placeholder="correo@empresa.com">
+        </div>
+        <div class="form-group">
+          <label>Teléfono</label>
+          <input type="text" id="mu-tel" placeholder="9xxxxxxxx" maxlength="9">
+        </div>
+        <div class="form-group" id="mu-pass-group">
+          <label>Contraseña * <span style="color:var(--text3);font-size:10px">(mín. 4 caracteres)</span></label>
+          <div style="position:relative">
+            <input type="password" id="mu-pass" placeholder="Contraseña" style="width:100%;padding-right:40px">
+            <button type="button" onclick="togglePassVis('mu-pass','mu-pass-eye')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px" id="mu-pass-eye">👁</button>
+          </div>
+        </div>
+        <div class="form-group" id="mu-pass2-group">
+          <label>Confirmar Contraseña *</label>
+          <div style="position:relative">
+            <input type="password" id="mu-pass2" placeholder="Repetir contraseña" style="width:100%;padding-right:40px">
+            <button type="button" onclick="togglePassVis('mu-pass2','mu-pass2-eye')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px" id="mu-pass2-eye">👁</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nota edición -->
+      <div id="mu-edit-note" class="hidden" style="margin-top:12px;padding:10px 14px;background:rgba(0,207,255,0.06);border:1px solid rgba(0,207,255,0.2);border-radius:9px;font-size:12px;color:var(--text2)">
+        💡 Deja los campos de contraseña vacíos para no cambiarla.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-usuario')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveUsuario()">💾 Guardar Usuario</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Mi Perfil -->
+<div class="modal-overlay hidden" id="modal-mi-perfil">
+  <div class="modal">
+    <div class="modal-header">
+      <span>👤 Mi Perfil</span>
+      <button class="modal-close" onclick="closeModal('modal-mi-perfil')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Avatar & Info header -->
+      <div style="display:flex;align-items:center;gap:18px;margin-bottom:22px;padding:18px;background:var(--bg2);border-radius:12px;border:1px solid var(--border)">
+        <div id="perfil-avatar" style="width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;flex-shrink:0;">A</div>
+        <div style="flex:1">
+          <div id="perfil-nombre-header" style="font-size:18px;font-weight:700">Administrador</div>
+          <div id="perfil-rol-header" style="margin-top:4px"></div>
+          <div id="perfil-user-header" style="font-size:12px;color:var(--text3);margin-top:2px;font-family:var(--mono)">@admin</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div style="display:flex;gap:4px;margin-bottom:20px;background:var(--bg2);border-radius:10px;padding:4px">
+        <button id="tab-datos" onclick="switchPerfilTab('datos')" style="flex:1;padding:8px;border:none;border-radius:8px;background:var(--card);color:var(--text);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s">📝 Mis Datos</button>
+        <button id="tab-pass" onclick="switchPerfilTab('pass')" style="flex:1;padding:8px;border:none;border-radius:8px;background:transparent;color:var(--text2);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s">🔑 Cambiar Contraseña</button>
+      </div>
+
+      <!-- Tab: Mis Datos -->
+      <div id="perfil-tab-datos">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Usuario</label>
+            <input type="text" id="perfil-username" readonly style="background:var(--bg2);color:var(--text3);cursor:not-allowed">
+          </div>
+          <div class="form-group">
+            <label>Rol</label>
+            <input type="text" id="perfil-rol" readonly style="background:var(--bg2);color:var(--text3);cursor:not-allowed">
+          </div>
+          <div class="form-group">
+            <label>Nombre Completo *</label>
+            <input type="text" id="perfil-nombre" placeholder="Tu nombre completo">
+          </div>
+          <div class="form-group">
+            <label>DNI</label>
+            <input type="text" id="perfil-dni" placeholder="12345678" maxlength="8">
+          </div>
+          <div class="form-group">
+            <label>Correo electrónico *</label>
+            <input type="email" id="perfil-email" placeholder="correo@empresa.com">
+          </div>
+          <div class="form-group">
+            <label>Teléfono</label>
+            <input type="text" id="perfil-tel" placeholder="9xxxxxxxx">
+          </div>
+        </div>
+        <div style="margin-top:16px;text-align:right">
+          <button class="btn btn-primary" onclick="savePerfilDatos()">💾 Guardar cambios</button>
+        </div>
+      </div>
+
+      <!-- Tab: Cambiar contraseña -->
+      <div id="perfil-tab-pass" class="hidden">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Contraseña Actual *</label>
+            <div style="position:relative">
+              <input type="password" id="perfil-pass-actual" placeholder="Contraseña actual" style="width:100%;padding-right:40px">
+              <button type="button" onclick="togglePassVis('perfil-pass-actual','eye-actual')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px" id="eye-actual">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Nueva Contraseña *</label>
+            <div style="position:relative">
+              <input type="password" id="perfil-pass-nueva" placeholder="Nueva contraseña" style="width:100%;padding-right:40px">
+              <button type="button" onclick="togglePassVis('perfil-pass-nueva','eye-nueva')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px" id="eye-nueva">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Confirmar Nueva Contraseña *</label>
+            <div style="position:relative">
+              <input type="password" id="perfil-pass-confirmar" placeholder="Repetir contraseña" style="width:100%;padding-right:40px">
+              <button type="button" onclick="togglePassVis('perfil-pass-confirmar','eye-confirmar')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);font-size:15px" id="eye-confirmar">👁</button>
+            </div>
+          </div>
+        </div>
+        <!-- Indicador de fuerza -->
+        <div style="margin-top:12px">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-family:var(--mono)">FORTALEZA</div>
+          <div style="height:4px;background:var(--bg3);border-radius:4px;overflow:hidden">
+            <div id="pass-strength-bar" style="height:100%;width:0%;transition:all 0.3s;border-radius:4px"></div>
+          </div>
+          <div id="pass-strength-label" style="font-size:11px;color:var(--text3);margin-top:4px"></div>
+        </div>
+        <div style="margin-top:16px;text-align:right">
+          <button class="btn btn-primary" onclick="savePerfilPassword()">🔑 Cambiar contraseña</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
+
